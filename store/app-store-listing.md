@@ -1,4 +1,4 @@
-# Typo Tyrant: App Store listing (v1.0.2)
+# Typo Tyrant: App Store listing (v1.0.3)
 
 Copy-paste text for App Store Connect. Character limits are Apple's; counts are checked.
 
@@ -22,7 +22,7 @@ Copy-paste text for App Store Connect. Character limits are Apple's; counts are 
 | Support URL | https://mike00zero.github.io/TypeSpeedy/support.html |
 | Marketing URL (optional) | https://mike00zero.github.io/TypeSpeedy/ |
 | Copyright | 2026 Mike Pisanchik |
-| Version | 1.0.2 |
+| Version | 1.0.3 |
 
 ### Promotional Text (170, can change any time without review)
 
@@ -65,10 +65,14 @@ BUILT FOR PHONE AND IPAD
 Two original soundtracks, haptics, and a layout that works in portrait on iPhone and any orientation on iPad.
 
 FAIR AND SIMPLE
-No ads. No accounts. No tracking. Your progress stays on your device.
+No ads. No accounts. Your progress stays on your device.
 
 TYPO TYRANT PRO
 Survival, Sprint, Zen, the Daily Challenge, achievements and stats are free. Try each Pro quest once a day for free. Typo Tyrant Pro is a one-time purchase that unlocks Tower Climb, Marathon Mix, Boss Rush and Sudden Death without limits, plus every color theme and word pack you earn. No subscription, ever.
+
+### What's New in 1.0.3
+
+Small improvements behind the scenes. Thanks for playing, and long live the Tyrant!
 
 ### What's New in 1.0.2
 
@@ -126,7 +130,7 @@ Thanks for reviewing Typo Tyrant!
 - The in-app purchase "Typo Tyrant Pro" (typotyrant.pro) is a one-time non-consumable unlock. On the main menu, open Settings (gear icon, top right) and tap "Unlock" under Typo Tyrant Pro to see the paywall. "Restore purchases" is in Settings and on the paywall.
 - Free players can try each Pro mode once per day, so the first Pro game works without buying.
 - Daily reminders are optional local notifications. The app asks for notification permission only when the player turns reminders on in Settings. There are no push notifications and no tracking.
-- The app collects no personal data. Purchases are verified with RevenueCat.
+- The app collects no personal data and does not use the advertising identifier (IDFA) or App Tracking Transparency. Purchases are verified with RevenueCat. The Meta SDK is included only to measure our Facebook and Instagram ads in aggregate (app installs, opens and purchases), with advertiser ID collection turned off.
 
 ---
 
@@ -136,14 +140,17 @@ Answer **None** / **No** to everything: no violence (bosses are word-based, noth
 
 ## App Privacy ("nutrition label") answers
 
-**Do you or your third-party partners collect data from this app?** Yes. RevenueCat handles purchases.
+**Do you or your third-party partners collect data from this app?** Yes. RevenueCat handles purchases, and (from 1.0.3) Meta's SDK measures ads.
 
-Declare only these two data types:
+Declare these data types:
 
 | Data type | Used for | Linked to user? | Used for tracking? |
 |---|---|---|---|
-| Purchases → Purchase History | App Functionality | No | No |
+| Purchases → Purchase History | App Functionality, Third-Party Advertising | No | No |
 | Identifiers → User ID | App Functionality | No | No |
+| Usage Data → Product Interaction | Third-Party Advertising | No | No |
+
+From 1.0.3, add "Third-Party Advertising" to Purchase History and add Product Interaction (app installs and opens sent to Meta). The app doesn't collect the IDFA or show the tracking prompt, so Device ID isn't declared. Before you publish the label, read Meta's guide for the App Store privacy questions (search "Facebook SDK Apple App Store privacy details"). If it says these events count as tracking, answer **Yes** for "Used for tracking" on those rows instead.
 
 Notes:
 - The User ID is RevenueCat's anonymous app user ID. It isn't tied to a name, email or account.

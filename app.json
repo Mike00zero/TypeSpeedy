@@ -2,7 +2,7 @@
   "expo": {
     "name": "Typo Tyrant",
     "slug": "typo-tyrant",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -53,6 +53,19 @@
             "image": "./assets/splash-icon.png",
             "backgroundColor": "#1A0F24"
           }
+        }
+      ],
+      [
+        "react-native-fbsdk-next",
+        {
+          "appID": "3331804937019750",
+          "clientToken": "4ede92e6f759a24728ba3e54e8284f3f",
+          "displayName": "Typo Tyrant",
+          "scheme": "fb3331804937019750",
+          "isAutoInitEnabled": true,
+          "autoLogAppEventsEnabled": true,
+          "advertiserIDCollectionEnabled": false,
+          "iosUserTrackingPermission": false
         }
       ]
     ],
