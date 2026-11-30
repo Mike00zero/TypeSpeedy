@@ -146,11 +146,12 @@ Declare these data types:
 
 | Data type | Used for | Linked to user? | Used for tracking? |
 |---|---|---|---|
-| Purchases → Purchase History | App Functionality, Third-Party Advertising | No | No |
+| Purchases → Purchase History | App Functionality, Developer's Advertising or Marketing, Third-Party Advertising | No | No |
 | Identifiers → User ID | App Functionality | No | No |
-| Usage Data → Product Interaction | Third-Party Advertising | No | No |
+| Identifiers → Device ID | Developer's Advertising or Marketing, Third-Party Advertising | No | No |
+| Usage Data → Product Interaction | Developer's Advertising or Marketing, Third-Party Advertising | No | No |
 
-From 1.0.3, add "Third-Party Advertising" to Purchase History and add Product Interaction (app installs and opens sent to Meta). The app doesn't collect the IDFA or show the tracking prompt, so Device ID isn't declared. Before you publish the label, read Meta's guide for the App Store privacy questions (search "Facebook SDK Apple App Store privacy details"). If it says these events count as tracking, answer **Yes** for "Used for tracking" on those rows instead.
+From 1.0.3, Meta's SDK sends app installs, opens and purchases to Meta to measure our ads. The IDFA isn't collected, but the SDK uses a device-level ID (Apple's vendor ID), so Device ID is declared to be safe. "Developer's Advertising or Marketing" covers sharing data with a company that shows our ads; "Third-Party Advertising" covers Meta's own use. Answer **No** for tracking: a Yes would require the App Tracking Transparency prompt, which the app doesn't show.
 
 Notes:
 - The User ID is RevenueCat's anonymous app user ID. It isn't tied to a name, email or account.
