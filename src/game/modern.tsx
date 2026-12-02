@@ -3,15 +3,15 @@
  * console UI. Glowing backdrop, frosted-glass panels, a row of big mode tiles, round icon buttons.
  * (The Retro look's screens live in court.tsx.)
  */
-import { useEffect, useRef, type ComponentRef } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop, Text as SvgText } from "react-native-svg";
 
 import { ModeIcon } from "./court";
 import type { GameMode } from "./modes";
 import type { PowerUpId } from "./powerups";
-import { fonts as F, type Palette } from "./theme";
+import { fonts as F, withAlpha, type Palette } from "./theme";
 
 /* ---------- backdrop: soft colored light behind everything ---------- */
 
@@ -150,6 +150,33 @@ export type ModernMenuProps = {
   royalPass: { show: boolean; price: string; onPress: () => void };
 };
 
+/** Web only: a round arrow over one end of the quest tile row. */
+function RowArrow({ c, dir, onPress }: { c: Palette; dir: -1 | 1; onPress: () => void }) {
+  const s = modernStyles(c);
+  const [hover, setHover] = useState(false);
+  return (
+    <Pressable
+      onPress={onPress}
+      onHoverIn={() => setHover(true)}
+      onHoverOut={() => setHover(false)}
+      style={[s.roundSmall, s.rowArrow, dir < 0 ? { left: 6 } : { right: 6 }, hover && s.rowArrowHover]}
+      accessibilityRole="button"
+      accessibilityLabel={dir < 0 ? "Show earlier quests" : "Show more quests"}
+    >
+      <Svg width={18} height={18} viewBox="0 0 24 24">
+        <Path
+          d={dir < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"}
+          stroke={c.ink}
+          strokeWidth={2.4}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+      </Svg>
+    </Pressable>
+  );
+}
+
 /** A palette that draws ModeIcon in white for the colored tiles. */
 const WHITE_ICON = { gold: "#FFFFFF", line: "rgba(255,255,255,0.28)", bg: "rgba(0,0,0,0.28)" } as Palette;
 
@@ -168,6 +195,10 @@ export function ModernMenu(p: ModernMenuProps) {
     firstScroll.current = false;
   };
   useEffect(revealSelected, [selectedKey]);
+  // Web: a mouse wheel can't scroll the tile row sideways, so show arrows at its ends.
+  const [row, setRow] = useState({ x: 0, view: 0, content: 0 });
+  const scrollRow = (dir: -1 | 1) =>
+    rowRef.current?.scrollTo({ x: Math.max(0, row.x + dir * Math.max(200, row.view - 120)), animated: true });
   return (
     <View style={StyleSheet.absoluteFill}>
       <ModernBackdrop c={c} />
@@ -219,7 +250,23 @@ export function ModernMenu(p: ModernMenuProps) {
 
         <View style={{ gap: 8 }}>
           <Text style={[s.section, s.pad]}>CHOOSE YOUR QUEST</Text>
-          <ScrollView ref={rowRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tiles}>
+          <View>
+          <ScrollView
+            ref={rowRef}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={s.tiles}
+            scrollEventThrottle={100}
+            onScroll={e => {
+              const x = e.nativeEvent.contentOffset.x;
+              setRow(r => (r.x === x ? r : { ...r, x }));
+            }}
+            onLayout={e => {
+              const view = e.nativeEvent.layout.width;
+              setRow(r => ({ ...r, view }));
+            }}
+            onContentSizeChange={content => setRow(r => ({ ...r, content }))}
+          >
             {p.tiles.map(t => (
               <Pressable
                 key={t.key}
@@ -258,6 +305,9 @@ export function ModernMenu(p: ModernMenuProps) {
               </Pressable>
             ))}
           </ScrollView>
+          {Platform.OS === "web" && row.x > 4 && <RowArrow c={c} dir={-1} onPress={() => scrollRow(-1)} />}
+          {Platform.OS === "web" && row.x + row.view < row.content - 4 && <RowArrow c={c} dir={1} onPress={() => scrollRow(1)} />}
+          </View>
         </View>
 
         <View style={[s.glass, s.quest, s.mx]}>
@@ -360,6 +410,8 @@ function make(c: Palette) {
     chip: { ...glass, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
     chipText: { fontFamily: F.bodyStrong, fontSize: 12 },
     roundSmall: { ...glass, width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
+    rowArrow: { position: "absolute", top: "50%", marginTop: -21, backgroundColor: withAlpha(c.bg, 0.85) },
+    rowArrowHover: { transform: [{ scale: 1.08 }] },
     round: { ...glass, width: 50, height: 50, borderRadius: 25, alignItems: "center", justifyContent: "center" },
 
     hero: { alignItems: "center", gap: 6, marginTop: -8 },

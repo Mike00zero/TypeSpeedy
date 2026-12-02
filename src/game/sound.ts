@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
 
 const SOURCES = {
@@ -62,6 +63,25 @@ export function initSounds() {
       } catch {}
     }
   }
+  startAfterFirstGesture();
+}
+
+/**
+ * Browsers block sound until the player clicks or presses a key, so the menu music can't start on
+ * its own. On the first click or key press, start whatever should be playing.
+ */
+function startAfterFirstGesture() {
+  if (Platform.OS !== "web" || typeof window === "undefined") return;
+  const events = ["pointerdown", "keydown"] as const;
+  const start = () => {
+    events.forEach(e => window.removeEventListener(e, start, true));
+    // Let the click or key press play its own sound or start a game first.
+    setTimeout(() => {
+      const p = currentTrack ? musicPlayer(currentTrack) : null;
+      if (p && !p.playing) startCurrent(false);
+    }, 0);
+  };
+  events.forEach(e => window.addEventListener(e, start, true));
 }
 
 /**

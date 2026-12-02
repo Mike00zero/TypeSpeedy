@@ -3,7 +3,8 @@
  *
  * - In a development or store build on iPhone/iPad: real App Store purchases (sandbox purchases
  *   when you're signed into a sandbox tester, so testing is free).
- * - In Expo Go, the browser, or Android (not set up yet): no store. Development builds then
+ * - The browser uses purchases.web.ts instead of this file.
+ * - In Expo Go or Android (not set up yet): no store. Development builds then
  *   unlock Pro for free ("test mode") so the paywall can still be tried; release builds refuse.
  *
  * RevenueCat setup: product `typotyrant.pro` (non-consumable) is in the Lifetime package of the
@@ -26,6 +27,12 @@ export const STORE_AVAILABLE = Platform.OS === "ios" && !isExpoGo;
 
 /** No store here, so development builds unlock Pro for free instead of charging. */
 export const PURCHASES_TEST_MODE = __DEV__ && !STORE_AVAILABLE;
+
+/** Shown on the paywall when Pro can't be bought here (see purchases.web.ts). Null on phones. */
+export const PURCHASES_NOTE: string | null = null;
+
+/** The web build unlocks Pro with a pasted license key (see purchases.web.ts). Phones use the App Store. */
+export const LICENSE_KEYS = false;
 
 let configured = false;
 function store(): typeof Purchases | null {
@@ -137,4 +144,9 @@ export async function restorePro(): Promise<PurchaseResult> {
   } catch (e) {
     return { ok: false, reason: explain(e, "Couldn’t reach the App Store. Check your connection and try again.") };
   }
+}
+
+/** Web only (see purchases.web.ts). Phones never show the license key field. */
+export async function activateLicense(_key: string): Promise<PurchaseResult> {
+  return { ok: false, reason: "License keys are only used on the web." };
 }

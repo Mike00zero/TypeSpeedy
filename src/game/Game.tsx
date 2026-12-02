@@ -26,7 +26,7 @@ import * as Haptics from "expo-haptics";
 import { buzz, setHapticsEnabled } from "./haptics";
 import appConfig from "../../app.json";
 import { EMPTY_TRIALS, PRO, isProMode, spendTrial, trialsLeft, type ProTrials } from "./pro";
-import { PURCHASES_TEST_MODE, buyPro, checkProOwned, getProPrice, restorePro } from "./purchases";
+import { LICENSE_KEYS, PURCHASES_NOTE, PURCHASES_TEST_MODE, activateLicense, buyPro, checkProOwned, getProPrice, restorePro } from "./purchases";
 import { EMPTY_REVIEW, askForReview, shouldAskForReview, type ReviewState } from "./review";
 import { DEFAULT_REMINDER_HOUR, REMINDER_TIMES, allowReminders, cancelReminders, scheduleReminders } from "./reminders";
 import {
@@ -147,6 +147,7 @@ import {
   type DailyStreak,
 } from "./storage";
 import { useKeyboardHeight } from "./useKeyboardHeight";
+import { APP_BANNER_HEIGHT, AppBanner, useAppBanner } from "./AppBanner";
 import { CourtMenu, PauseIcon, ShieldIcon, type CourtMenuProps } from "./court";
 import { ModernBackdrop, ModernMenu, PowerUpGlyph, type ModeTile, type ModernMenuProps } from "./modern";
 import { LinearGradient } from "expo-linear-gradient";
@@ -393,6 +394,9 @@ export default function Game() {
   const [showPaywall, setShowPaywall] = useState(false);
   const [paywallMsg, setPaywallMsg] = useState("");
   const [paywallBusy, setPaywallBusy] = useState(false);
+  // Web (Gumroad): the license key being typed, and whether the checkout tab was opened.
+  const [licenseKey, setLicenseKey] = useState("");
+  const [checkoutOpened, setCheckoutOpened] = useState(false);
   const [proPrice, setProPrice] = useState(PRO.fallbackPrice);
   const reviewRef = useRef<ReviewState>(EMPTY_REVIEW);
   const [reminder, setReminder] = useState<ReminderPrefs>({ on: false, hour: DEFAULT_REMINDER_HOUR, asked: false });
@@ -412,6 +416,9 @@ export default function Game() {
   const { c: baseColors, dark: isDark } = themePalette(canStyle ? themeId : "classic", systemDark);
   const insets = useSafeAreaInsets();
   const kbHeight = useKeyboardHeight();
+  // Web on an iPhone/iPad: "Get the iPhone app" banner above the main menu (never inside the app).
+  const appBanner = useAppBanner();
+  const menuTop = insets.top + (appBanner.show ? APP_BANNER_HEIGHT : 0);
   const { width } = useWindowDimensions();
   // Width of the play area, measured on layout; the screen width minus the side padding until then.
   const [stageWidth, setStageWidth] = useState(width - 36);
@@ -1732,14 +1739,32 @@ export default function Game() {
     setPaywallMsg("");
     const r = await buyPro();
     setPaywallBusy(false);
+    if (r.ok) welcomePro();
+    else if (r.cancelled) setCheckoutOpened(LICENSE_KEYS); // web: checkout opened in a new tab
+    else setPaywallMsg(r.reason);
+  };
+
+  const welcomePro = () => {
+    setProOwned(true);
+    setShowPaywall(false);
+    play("achieve");
+    buzz.notify(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    toastQueue.current.push({ eyebrow: "WELCOME TO PRO", name: "Everything is unlocked", desc: "Thanks for supporting Typo Tyrant!" });
+    if (!toastShowing.current) showNextToast();
+  };
+
+  /** Web: unlock Pro with the license key from the Gumroad receipt. */
+  const activateKey = async () => {
+    if (paywallBusy) return;
+    setPaywallBusy(true);
+    setPaywallMsg("");
+    const r = await activateLicense(licenseKey);
+    setPaywallBusy(false);
     if (r.ok) {
-      setProOwned(true);
-      setShowPaywall(false);
-      play("achieve");
-      buzz.notify(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      toastQueue.current.push({ eyebrow: "WELCOME TO PRO", name: "Everything is unlocked", desc: "Thanks for supporting Typo Tyrant!" });
-      if (!toastShowing.current) showNextToast();
-    } else if (!r.cancelled) setPaywallMsg(r.reason);
+      setLicenseKey("");
+      setCheckoutOpened(false);
+      welcomePro();
+    } else setPaywallMsg(r.reason);
   };
 
   const restore = async () => {
@@ -1842,6 +1867,45 @@ export default function Game() {
     else if (G.phase === "paused") resume();
     else if (G.phase === "banner") closeTwistCard();
   };
+
+  /* ---------- web: physical keyboard ---------- */
+  // On a computer nothing brings up a keyboard, and clicking a button takes focus away from the
+  // hidden input. So listen on the whole page: letters go back to the input, Esc pauses, Enter
+  // starts / resumes. Rebuilt every render so it sees the latest state; registered once below.
+  const anySheet = showCustomize || showStats || showModes || showSettings || showPaywall || showHelp || showAchievements;
+  const webKeys = useRef<(e: KeyboardEvent) => void>(() => {});
+  webKeys.current = e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // browser shortcuts
+    const input = inputRef.current as unknown as HTMLElement | null;
+    const inInput = !!input && e.target === input;
+    const typing = G.phase === "playing" || G.phase === "banner" || G.phase === "paused";
+    if (anySheet) {
+      // A settings or help sheet is open: don't let stray letters resume the game behind it.
+      if (inInput && e.key.length === 1) e.preventDefault();
+      return;
+    }
+    if (e.key === "Escape") {
+      if (G.phase === "playing") pause();
+      else if (G.phase === "paused") resume();
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (e.key === "Enter" && !inInput && (G.phase === "title" || G.phase === "over" || G.phase === "paused" || G.phase === "banner")) {
+      e.preventDefault();
+      e.stopPropagation(); // not also a "press" on whichever button was clicked last
+      onSubmit();
+      return;
+    }
+    // Moving focus during keydown sends this key's character to the input.
+    if (typing && e.key.length === 1 && !inInput) input?.focus();
+  };
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    const onKey = (e: KeyboardEvent) => webKeys.current(e);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
 
   /* ---------- render ---------- */
   const climbing = G.mode === "tower";
@@ -1946,7 +2010,7 @@ export default function Game() {
     }
     return {
       c,
-      topInset: insets.top,
+      topInset: menuTop,
       bottomInset: insets.bottom,
       onSettings: openSettings,
       daily: {
@@ -1998,7 +2062,7 @@ export default function Game() {
     ];
     return {
       c,
-      topInset: insets.top,
+      topInset: menuTop,
       bottomInset: insets.bottom,
       streak: streakOn ? `${dailyStreak.count}-day streak` : "",
       onSettings: openSettings,
@@ -2031,6 +2095,8 @@ export default function Game() {
         // On wide screens (iPad, especially in landscape) keep the play area a comfortable column.
         { paddingHorizontal: Math.max(18, (width - MAX_PLAY_WIDTH) / 2) },
         { paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, kbHeight) + 12 },
+        // Web: the off-screen font sample (s.probe) is 5000px wide; don't let it make the page scroll sideways.
+        Platform.OS === "web" && { overflow: "hidden" },
       ]}
     >
       <StatusBar style={isDark || G.inBoss ? "light" : "dark"} />
@@ -2278,7 +2344,7 @@ export default function Game() {
             ? oneLife
               ? "Type the word. One wrong letter ends the game."
               : "Type the word. Wrong letters cost a life."
-            : kbHeight === 0 && (G.phase === "playing" || G.phase === "banner")
+            : Platform.OS !== "web" && kbHeight === 0 && (G.phase === "playing" || G.phase === "banner")
               ? "Tap here to bring up the keyboard"
               : " "}
         </Text>
@@ -2359,6 +2425,8 @@ export default function Game() {
       {G.phase === "title" && look === "court" && <CourtMenu {...courtMenuProps()} />}
 
       {G.phase === "title" && look !== "court" && <ModernMenu {...modernMenuProps()} />}
+
+      {G.phase === "title" && appBanner.show && <AppBanner c={c} top={insets.top + 8} onClose={appBanner.dismiss} />}
 
       {G.phase === "title" && showStats && (
         <Overlay c={c} pop={overlayPop}>
@@ -2623,13 +2691,16 @@ export default function Game() {
 
           <Text style={s.label}>FEEL</Text>
           <View style={s.setGroup}>
-            <SettingRow
-              c={c}
-              label="Vibration"
-              detail="Buzz on misses, finished words and rewards"
-              value={hapticsOn}
-              onChange={toggleHaptics}
-            />
+            {/* Computers can't vibrate */}
+            {Platform.OS !== "web" && (
+              <SettingRow
+                c={c}
+                label="Vibration"
+                detail="Buzz on misses, finished words and rewards"
+                value={hapticsOn}
+                onChange={toggleHaptics}
+              />
+            )}
             <SettingRow
               c={c}
               label="Screen shake & flash"
@@ -2640,38 +2711,43 @@ export default function Game() {
             />
           </View>
 
-          <Text style={s.label}>DAILY CHALLENGE</Text>
-          <View style={s.setGroup}>
-            <SettingRow
-              c={c}
-              label="Daily reminder"
-              detail="A nudge when the new challenge is ready (skipped once you've played)"
-              value={reminder.on}
-              onChange={on => updateReminder({ ...reminder, on, asked: true })}
-              last={!reminder.on}
-            />
-            {reminder.on && (
-              <View style={[s.setRow, { flexWrap: "wrap" }]}>
-                {REMINDER_TIMES.map(t => (
-                  <Pressable
-                    key={t.hour}
-                    onPress={() => updateReminder({ ...reminder, hour: t.hour })}
-                    style={[s.chip, reminder.hour === t.hour && { borderColor: c.accent, backgroundColor: c.accentSoft }]}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: reminder.hour === t.hour }}
-                  >
-                    <Text style={[s.chipText, reminder.hour === t.hour && { color: c.accent }]}>{t.label.toUpperCase()}</Text>
-                  </Pressable>
-                ))}
+          {/* Reminders are phone notifications; the web build has none */}
+          {Platform.OS !== "web" && (
+            <>
+              <Text style={s.label}>DAILY CHALLENGE</Text>
+              <View style={s.setGroup}>
+                <SettingRow
+                  c={c}
+                  label="Daily reminder"
+                  detail="A nudge when the new challenge is ready (skipped once you've played)"
+                  value={reminder.on}
+                  onChange={on => updateReminder({ ...reminder, on, asked: true })}
+                  last={!reminder.on}
+                />
+                {reminder.on && (
+                  <View style={[s.setRow, { flexWrap: "wrap" }]}>
+                    {REMINDER_TIMES.map(t => (
+                      <Pressable
+                        key={t.hour}
+                        onPress={() => updateReminder({ ...reminder, hour: t.hour })}
+                        style={[s.chip, reminder.hour === t.hour && { borderColor: c.accent, backgroundColor: c.accentSoft }]}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: reminder.hour === t.hour }}
+                      >
+                        <Text style={[s.chipText, reminder.hour === t.hour && { color: c.accent }]}>{t.label.toUpperCase()}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
               </View>
-            )}
-          </View>
+            </>
+          )}
 
           {G.phase === "title" && (
             <>
               <Text style={s.label}>TYPO TYRANT PRO</Text>
               <View style={s.setGroup}>
-                <View style={[s.setRow, { borderBottomWidth: 1, borderBottomColor: c.line }]}>
+                <View style={[s.setRow, !PURCHASES_NOTE && !LICENSE_KEYS && { borderBottomWidth: 1, borderBottomColor: c.line }]}>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={[s.slotName, { color: pro ? c.gold : c.ink }]}>{pro ? "Pro unlocked" : "Free version"}</Text>
                     <Text style={s.slotEffect}>
@@ -2684,10 +2760,12 @@ export default function Game() {
                     </Pressable>
                   )}
                 </View>
-                <Pressable style={s.setRow} onPress={restore} accessibilityRole="button">
-                  <Text style={[s.slotName, { color: c.ink, flex: 1 }]}>Restore purchases</Text>
-                  <Text style={s.slotEffect}>{paywallBusy ? "Checking…" : ""}</Text>
-                </Pressable>
+                {!PURCHASES_NOTE && !LICENSE_KEYS && (
+                  <Pressable style={s.setRow} onPress={restore} accessibilityRole="button">
+                    <Text style={[s.slotName, { color: c.ink, flex: 1 }]}>Restore purchases</Text>
+                    <Text style={s.slotEffect}>{paywallBusy ? "Checking…" : ""}</Text>
+                  </Pressable>
+                )}
               </View>
               {paywallMsg && !showPaywall ? <Text style={s.slotEffect}>{paywallMsg}</Text> : null}
               {__DEV__ && (
@@ -3112,8 +3190,43 @@ export default function Game() {
             Survival, Sprint, Zen and the Daily Challenge stay free forever. Without Pro you still get one free try of each Pro
             mode every day.
           </Text>
-          <Btn c={c} label={paywallBusy ? "One moment…" : `Unlock Pro · ${proPrice}`} onPress={purchasePro} />
-          <Btn c={c} label="Restore purchases" onPress={restore} secondary />
+          {PURCHASES_NOTE ? (
+            // Web release builds: no payment provider yet, so say so instead of offering a button that can't work.
+            <View style={[s.setGroup, { marginTop: 0, padding: 14, gap: 4, borderColor: c.gold }]}>
+              <Text style={[s.slotName, { color: c.gold, textAlign: "center" }]}>Pro · {proPrice}</Text>
+              <Text style={[s.slotEffect, { textAlign: "center" }]}>{PURCHASES_NOTE}</Text>
+            </View>
+          ) : LICENSE_KEYS ? (
+            // Web: pay on Gumroad in a new tab, then paste the license key it emails you.
+            <>
+              <Btn c={c} label={`Buy Pro · ${proPrice}`} onPress={purchasePro} />
+              {checkoutOpened && (
+                <Text style={[s.slotEffect, { textAlign: "center" }]}>
+                  Finish paying in the new tab. Gumroad emails you a license key: paste it below.
+                </Text>
+              )}
+              <Text style={s.label}>ALREADY BOUGHT PRO?</Text>
+              <TextInput
+                value={licenseKey}
+                onChangeText={setLicenseKey}
+                onSubmitEditing={activateKey}
+                placeholder="Paste your license key"
+                placeholderTextColor={c.muted}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                autoComplete="off"
+                spellCheck={false}
+                style={s.keyInput}
+                accessibilityLabel="License key"
+              />
+              <Btn c={c} label={paywallBusy ? "Checking…" : "Unlock with key"} onPress={activateKey} secondary />
+            </>
+          ) : (
+            <>
+              <Btn c={c} label={paywallBusy ? "One moment…" : `Unlock Pro · ${proPrice}`} onPress={purchasePro} />
+              <Btn c={c} label="Restore purchases" onPress={restore} secondary />
+            </>
+          )}
           {paywallMsg ? <Text style={[s.slotEffect, { color: c.miss, textAlign: "center" }]}>{paywallMsg}</Text> : null}
           {PURCHASES_TEST_MODE && (
             <Text style={[s.slotEffect, { textAlign: "center" }]}>
@@ -4226,6 +4339,18 @@ function make(c: Palette) {
       ? { fontFamily: courtFonts.display, fontSize: 15, letterSpacing: 1.2, color: c.onAccent }
       : { fontFamily: fonts.display, fontSize: 17, color: c.onAccent },
 
+    keyInput: {
+      borderWidth: 1,
+      borderColor: trim,
+      borderRadius: R,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      marginTop: -6,
+      fontFamily: fonts.word,
+      fontSize: 15,
+      color: c.ink,
+      backgroundColor: c.surface,
+    },
     setGroup: { borderWidth: 1, borderColor: trim, borderRadius: R, paddingHorizontal: 12, marginTop: -6 },
     setRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11 },
     modeButton: {

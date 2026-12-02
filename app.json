@@ -31,7 +31,13 @@
       ]
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "name": "Typo Tyrant",
+      "shortName": "Typo Tyrant",
+      "description": "Spell to survive: a typing game with quests, bosses and two looks. Play on your computer.",
+      "backgroundColor": "#140B22",
+      "themeColor": "#140B22"
     },
     "plugins": [
       "expo-audio",
