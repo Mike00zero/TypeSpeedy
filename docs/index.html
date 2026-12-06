@@ -4,31 +4,94 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Typo Tyrant</title>
-<meta name="description" content="Typo Tyrant: a typing game where you spell to survive. Every round gets faster, and a boss waits at the end of each one.">
+<meta name="description" content="Typo Tyrant is a typing game for iPhone and iPad, made by solo developer Mike Pisanchik. Spell to survive: every round gets faster, and a boss waits at the end of each one.">
 <style>
-  :root { --bg: #1A0F24; --surface: #26162F; --ink: #FCEBF2; --muted: #B193A8; --gold: #FFC94D; --line: #3A2545; }
-  @media (prefers-color-scheme: light) { :root { --bg: #FBF7FC; --surface: #FFFFFF; --ink: #24142E; --muted: #5E4A68; --gold: #9A6A00; --line: #E6DCEA; } }
+  :root { --bg: #1A0F24; --surface: #26162F; --ink: #FCEBF2; --muted: #B193A8; --gold: #FFC94D; --on-gold: #2A1800; --line: #3A2545; }
+  @media (prefers-color-scheme: light) { :root { --bg: #FBF7FC; --surface: #FFFFFF; --ink: #24142E; --muted: #5E4A68; --gold: #9A6A00; --on-gold: #FFFFFF; --line: #E6DCEA; } }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 720px; margin: 0 auto; padding: 64px 20px; text-align: center; }
-  h1 { font-family: Georgia, "Times New Roman", serif; color: var(--gold); font-size: 2.6rem; margin: 0; letter-spacing: 0.02em; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 56px 16px 40px; }
+  section { margin: 0 0 64px; }
+  .hero { text-align: center; }
+  h1 { font-family: Georgia, "Times New Roman", serif; color: var(--gold); font-size: clamp(2.2rem, 7vw, 3rem); margin: 0; letter-spacing: 0.02em; }
+  h2 { font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem; margin: 0 0 16px; }
   .tag { color: var(--muted); letter-spacing: 0.3em; font-size: 0.8rem; margin: 4px 0 24px; }
-  p { max-width: 520px; margin: 0 auto 16px; }
-  nav { margin-top: 32px; display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; }
+  .hero p { max-width: 540px; margin: 0 auto 16px; }
+  .get { display: inline-block; margin-top: 8px; padding: 14px 28px; border-radius: 999px; background: var(--gold); color: var(--on-gold);
+    font-weight: 700; text-decoration: none; }
+  .price { color: var(--muted); font-size: 0.9rem; margin-top: 12px; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .shots img { width: 100%; height: auto; display: block; border-radius: 18px; border: 1px solid var(--line); }
+  @media (max-width: 600px) {
+    .shots { grid-template-columns: repeat(3, 72%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+    .shots img { scroll-snap-align: center; }
+  }
+  .maker { display: flex; gap: 28px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 28px; }
+  .face { flex: none; width: 128px; height: 128px; border-radius: 50%; overflow: hidden; background: var(--line);
+    display: grid; place-items: center; font: 700 2.4rem Georgia, serif; color: var(--gold); }
+  .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .maker p { margin: 0 0 12px; }
+  .maker p:last-child { margin-bottom: 0; }
+  @media (max-width: 600px) { .maker { flex-direction: column; align-items: center; text-align: center; padding: 24px 20px; } }
+  ul.facts { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  ul.facts li { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  ul.facts strong { display: block; }
+  ul.facts span { color: var(--muted); font-size: 0.95rem; }
   a { color: var(--gold); }
+  footer { text-align: center; color: var(--muted); font-size: 0.9rem; }
+  footer nav { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Typo Tyrant</h1>
-  <div class="tag">SPELL TO SURVIVE</div>
-  <p>Type each word before the clock runs out. Every round gets faster, and a boss waits at the end of each one.
-  Climb 100 floors and dethrone the Typo Tyrant.</p>
-  <p>Coming soon to iPhone and iPad.</p>
-  <nav>
-    <a href="support.html">Support</a>
-    <a href="privacy-policy.html">Privacy policy</a>
-  </nav>
+  <section class="hero">
+    <h1>Typo Tyrant</h1>
+    <div class="tag">SPELL TO SURVIVE</div>
+    <p>A typing game for iPhone and iPad. Type each word before the clock runs out. Every round gets faster, and a boss
+    waits at the end of each one. Climb 100 floors and dethrone the Typo Tyrant.</p>
+    <a class="get" href="https://apps.apple.com/app/id6836007790">Get it on the App Store</a>
+    <div class="price">Free to play. Typo Tyrant Pro is a one-time $3.99. No subscription.</div>
+  </section>
+
+  <section aria-label="Screenshots">
+    <div class="shots">
+      <img src="images/01-menu.jpg" alt="Quest menu: spell to survive" width="600" height="1304" loading="lazy">
+      <img src="images/02-play.jpg" alt="Gameplay: faster every round" width="600" height="1304" loading="lazy">
+      <img src="images/03-boss.jpg" alt="A boss fight" width="600" height="1304" loading="lazy">
+    </div>
+  </section>
+
+  <section>
+    <h2>Who makes it</h2>
+    <div class="maker">
+      <!-- Add a square photo at docs/images/mike.jpg. Until then the initials show instead. -->
+      <div class="face"><img src="images/mike.jpg" alt="Mike Pisanchik" onerror="this.remove()">MP</div>
+      <div>
+        <p><strong>Hi, I'm Mike Pisanchik.</strong> I'm a solo developer, and I make Typo Tyrant on my own: the words,
+        the bosses, the music and the code.</p>
+        <p>There are no ads and no accounts, and your scores stay on your phone. If something breaks or you have an idea
+        for the game, email me at <a href="mailto:mpisanchik@gmail.com?subject=Typo%20Tyrant">mpisanchik@gmail.com</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What's in it</h2>
+    <ul class="facts">
+      <li><strong>8 quests</strong><span>Survival, Daily Challenge, Sprint, Zen, Tower Climb, Marathon Mix, Boss Rush, Sudden Death</span></li>
+      <li><strong>Boss fights</strong><span>Every round ends in one. Beat it to win power-ups.</span></li>
+      <li><strong>Stats</strong><span>Speed in wpm, accuracy, fastest words and best scores</span></li>
+      <li><strong>72 achievements</strong><span>Plus color themes and word packs you unlock by playing</span></li>
+    </ul>
+  </section>
+
+  <footer>
+    <nav>
+      <a href="support.html">Support</a>
+      <a href="privacy-policy.html">Privacy policy</a>
+    </nav>
+    <div>© 2026 Mike Pisanchik</div>
+  </footer>
 </main>
 </body>
 </html>
