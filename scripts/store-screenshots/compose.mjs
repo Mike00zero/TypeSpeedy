@@ -14,8 +14,8 @@ const SHOTS = [
   ["1-menu", "Spell to survive", "Type each word before the clock runs out"],
   ["2-play", "Faster every round", "Build combos and earn power-ups"],
   ["3-boss", "Defeat the bosses", "Then face the Typo Tyrant at the top"],
-  ["4-customize", "Make it yours", "Unlock themes and word packs as you play"],
-  ["5-retro", "Unlock Retro Court", "A pixel-castle style with a chiptune score"],
+  ["4-stats", "Track speed and accuracy", "Best scores, fastest words and accuracy"],
+  ["5-retro", "Unlock Retro Court", "One-time $3.99. No subscription."],
 ];
 
 // Device geometry in points; k scales points to output pixels.
@@ -111,7 +111,7 @@ for (const [dev, z] of Object.entries(SIZES)) {
         font-family: O, sans-serif; text-align: center; position: relative;
       }
       .cap { position: absolute; left: 0; right: 0; top: ${z.capTop}px; }
-      h1 { margin: 0; font-weight: 700; font-size: ${z.title}px; line-height: 1.1; letter-spacing: -1px;
+      h1 { display: inline-block; white-space: nowrap; margin: 0; font-weight: 700; font-size: ${z.title}px; line-height: 1.1; letter-spacing: -1px;
         background: linear-gradient(180deg, #FFE7A6, #F2B544); -webkit-background-clip: text; background-clip: text; color: transparent;
         filter: drop-shadow(0 0 30px rgba(255,190,90,0.35)); }
       p { margin: ${Math.round(z.sub * 0.45)}px 0 0; font-weight: 600; font-size: ${z.sub}px; color: #C9B3D6; }
@@ -132,6 +132,12 @@ for (const [dev, z] of Object.entries(SIZES)) {
       ${device(z, img)}
     </body></html>`);
     await page.evaluate(() => document.fonts.ready);
+    // Keep every title on one line: shrink a long one until it fits inside the side margins.
+    await page.evaluate(() => {
+      const h = document.querySelector("h1");
+      const max = window.innerWidth * 0.88;
+      for (let px = parseFloat(getComputedStyle(h).fontSize); h.getBoundingClientRect().width > max && px > 40; px -= 2) h.style.fontSize = `${px}px`;
+    });
     const file = `${out}/0${i + 1}-${name.slice(2)}.png`;
     await page.screenshot({ path: file });
     console.log("wrote", file.replace(REPO + "/", ""));

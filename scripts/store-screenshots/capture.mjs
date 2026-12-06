@@ -17,7 +17,7 @@ const DEVICES = {
   ipad: { viewport: { width: 1032, height: 1376 }, deviceScaleFactor: 2, insets: { top: 24, bottom: 20 } },
 };
 
-const ONLY = process.env.ONLY || "12345"; // add "6" for the purchase review screenshot
+const ONLY = process.env.ONLY || "123457"; // 7 is the Stats screen; add "6" for the purchase review screenshot
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function open(browser, dev) {
@@ -149,6 +149,63 @@ async function scenes(browser, dev) {
     await shot(page, dev, "5-retro");
     await ctx.close();
   }
+  // 7. Stats screen, filled with a regular player's totals (a fresh install has none to show)
+  if (ONLY.includes("7")) {
+    const { ctx, page } = await open(browser, dev);
+    await page.evaluate(seed => {
+      for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
+    }, statsSeed());
+    await page.reload();
+    await page.waitForSelector("text=CHOOSE YOUR QUEST", { timeout: 60000 });
+    await sleep(1200);
+    await clickText(page, "Stats");
+    await page.waitForSelector('text="OVERVIEW"');
+    // The seeded totals earn an achievement or two on launch; wait for those toasts to finish.
+    await page.waitForSelector("text=ACHIEVEMENT UNLOCKED", { state: "hidden", timeout: 30000 }).catch(() => {});
+    // On a phone, scroll so the list starts at MODES: Sprint and Zen speed (wpm) and accuracy then sit on one
+    // screen. The iPad shows nearly the whole list from the top, so it stays put.
+    if (dev === "phone") await page.evaluate(() => {
+      const label = [...document.querySelectorAll("div")].find(e => e.childElementCount === 0 && e.textContent === "MODES");
+      for (let e = label; e; e = e.parentElement) {
+        if (e.scrollHeight > e.clientHeight + 10 && /auto|scroll/.test(getComputedStyle(e).overflowY)) {
+          e.scrollTop += label.getBoundingClientRect().top - e.getBoundingClientRect().top - 8;
+          break;
+        }
+      }
+    });
+    await sleep(900);
+    await shot(page, dev, "4-stats");
+    await ctx.close();
+  }
+}
+
+/** Saved data for the Stats screenshot: about three months of regular play. Keys match src/game/storage.ts. */
+function statsSeed() {
+  const d = new Date();
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const earned = ["first_word", "first_boss", "first_powerup", "score_10k", "score_30k", "round_10", "round_20",
+    "perfect_3", "perfect_10", "combo_25", "combo_50", "combo_100", "boss_clutch", "boss_untouched_5", "boss_20",
+    "fast_5_09", "fast_7_10", "sharpshooter_500", "shield_5", "gold_5"];
+  return {
+    "typespeedy.lifetime": {
+      games: 86, words: 4210, bosses: 63, powerUps: 140, bossDifficulties: ["easy", "medium", "hard"],
+      points: 1282400, keys: 23870, goodKeys: 23010, typingSeconds: 9840, bestRound: 27, bestStreak: 118,
+      fastest: { t: 0.71, w: "crown" }, perfectRounds: 34, flawlessBosses: 12, dailies: 21,
+      gamesByDifficulty: { easy: 9, medium: 51, hard: 22, impossible: 4 },
+    },
+    "typespeedy.best.easy": "18640",
+    "typespeedy.best.medium": "41280",
+    "typespeedy.best.hard": "33910",
+    "typespeedy.best.impossible": "9420",
+    "typespeedy.sprint": { score: 12450, words: 58, wpm: 71 },
+    "typespeedy.zen": { words: 240, wpm: 76, sessions: 9 },
+    "typespeedy.tower": { checkpoint: 40, best: 47, cleared: false, climbs: 11 },
+    "typespeedy.rush": { bosses: 14, score: 52300 },
+    "typespeedy.sudden": { easy: 0, medium: 21600, hard: 0, impossible: 0 },
+    "typespeedy.mix": { score: 28900, round: 19 },
+    "typespeedy.dailyStreak": { count: 6, lastDate: today },
+    "typespeedy.achievements": Object.fromEntries(earned.map(id => [id, today])),
+  };
 }
 
 // 6. Paywall, for the in-app purchase's review screenshot in App Store Connect (saved unframed).

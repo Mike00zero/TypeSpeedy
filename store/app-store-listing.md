@@ -8,8 +8,8 @@ Copy-paste text for App Store Connect. Character limits are Apple's; counts are 
 
 | Field | Value |
 |---|---|
-| Name (30) | Typo Tyrant |
-| Subtitle (30) | Typing Game: Spell to Survive |
+| Name (30) | Typo Tyrant: Typing Game |
+| Subtitle (30) | Typing Practice & Boss Fights |
 | Primary category | Games → Word |
 | Secondary category | Games → Casual |
 | Content rights | Does not contain third-party content |
@@ -31,12 +31,14 @@ Type each word before the clock runs out. Every round gets faster, and a boss wa
 ### Keywords (100, comma-separated, no spaces)
 
 ```
-speed,wpm,keyboard,words,spelling,boss,tower,trainer,practice,fast,letters,daily,challenge,arcade
+speed,wpm,test,accuracy,keyboard,words,spelling,daily,challenge,score,tower,trainer,touch,fast,type
 ```
 
-Words already in the name and subtitle (typo, tyrant, typing, game, spell, survive) are left out because Apple indexes those anyway.
+Words already in the name and subtitle (typo, tyrant, typing, game, practice, boss, fights) are left out because Apple indexes those anyway.
 
 ### Description (4000)
+
+Built by Mike Pisanchik, a solo developer.
 
 Type fast. Spell right. Survive the Tyrant.
 
@@ -171,3 +173,7 @@ Files are in `store/screenshots/`:
 | `ipad-13/` | 2064 × 2752 | iPad 13" Display |
 
 Apple scales these down for smaller devices, so these two sizes are all you need.
+
+## App preview video
+
+`store/video/typo-tyrant-app-preview.mp4` (886 × 1920, 27.2 s, H.264 + AAC) goes in the iPhone 6.9" Display slot, ahead of the screenshots. It opens on a boss fight (a hit at about 1.5 s, the final blow at about 4 s), then the quest menu, round 1 into the first boss, faster rounds, and the end card. Set the **poster frame** to about 4 s, the orange "final blow" moment.
