@@ -3,6 +3,7 @@
  * summit), only after a few games, and rarely. The stores also cap how often the prompt appears.
  */
 import * as StoreReview from "expo-store-review";
+import { Linking, Platform } from "react-native";
 
 export const REVIEW = {
   minGames: 5, // don't ask brand-new players
@@ -27,4 +28,15 @@ export async function askForReview(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** The store page opened straight to the review box. Unlike the prompt, the stores never limit this. */
+const REVIEW_PAGE = Platform.select({
+  ios: "https://apps.apple.com/app/id6836007790?action=write-review",
+  android: "market://details?id=com.typotyrant.app&showAllReviews=true",
+});
+
+/** Opens the review page, for the "Rate Typo Tyrant" row in Settings. */
+export function openReviewPage() {
+  if (REVIEW_PAGE) Linking.openURL(REVIEW_PAGE).catch(() => {});
 }

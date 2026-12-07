@@ -27,7 +27,7 @@ import { buzz, setHapticsEnabled } from "./haptics";
 import appConfig from "../../app.json";
 import { EMPTY_TRIALS, PRO, isProMode, spendTrial, trialsLeft, type ProTrials } from "./pro";
 import { LICENSE_KEYS, PURCHASES_NOTE, PURCHASES_TEST_MODE, activateLicense, buyPro, checkProOwned, getProPrice, restorePro } from "./purchases";
-import { EMPTY_REVIEW, askForReview, shouldAskForReview, type ReviewState } from "./review";
+import { EMPTY_REVIEW, askForReview, openReviewPage, shouldAskForReview, type ReviewState } from "./review";
 import { DEFAULT_REMINDER_HOUR, REMINDER_TIMES, allowReminders, cancelReminders, scheduleReminders } from "./reminders";
 import {
   EMPTY_TOWER,
@@ -2833,6 +2833,24 @@ export default function Game() {
                   </View>
                 </View>
               )}
+            </>
+          )}
+
+          {/* The web build isn't in a store, so there's nothing to rate there */}
+          {Platform.OS !== "web" && (
+            <>
+              <Text style={s.label}>FEEDBACK</Text>
+              <View style={s.setGroup}>
+                <Pressable style={s.setRow} onPress={openReviewPage} accessibilityRole="link">
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[s.slotName, { color: c.ink }]}>Rate Typo Tyrant</Text>
+                    <Text style={s.slotEffect}>
+                      Enjoying the game? A rating on the {Platform.OS === "ios" ? "App Store" : "Play Store"} helps a lot.
+                    </Text>
+                  </View>
+                  <Text style={[s.chipText, { color: c.gold }]}>★★★★★</Text>
+                </Pressable>
+              </View>
             </>
           )}
 
