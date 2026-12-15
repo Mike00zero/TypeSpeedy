@@ -2340,7 +2340,7 @@ export default function Game() {
             ? `As many words as you can. Wrong letters cost ${SPRINT.missPenalty} second.`
             : G.phase === "playing" && zenMode && G.wordsTyped === 0
             ? "No clock and no lives. Tap FINISH when you're done."
-            : G.phase === "playing" && G.round === 1 && G.wordInRound === 0
+            : G.phase === "playing" && G.round === 1 && G.wordInRound === 0 && !sprinting && !zenMode
             ? oneLife
               ? "Type the word. One wrong letter ends the game."
               : "Type the word. Wrong letters cost a life."
