@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Typo Tyrant</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #140c1c; overflow: hidden; }
+    iframe { display: block; width: 100%; height: 100%; border: 0; }
+  </style>
+</head>
+<body>
+  <!-- Loads the live web version, so this page stays up to date with every deploy. -->
+  <iframe id="game" src="https://playtypotyrant.com/"
+    title="Typo Tyrant"
+    allow="autoplay; fullscreen; clipboard-write; web-share"
+    allowfullscreen></iframe>
+  <script>
+    // Send keystrokes to the game: focus it once it loads and whenever the page is clicked.
+    var game = document.getElementById("game");
+    var focusGame = function () { game.focus(); try { game.contentWindow.focus(); } catch (e) {} };
+    game.addEventListener("load", focusGame);
+    window.addEventListener("focus", focusGame);
+    document.addEventListener("pointerdown", focusGame);
+  </script>
+</body>
+</html>
