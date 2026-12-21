@@ -11,7 +11,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Switch,
   Text,
@@ -147,6 +146,7 @@ import {
   type DailyStreak,
 } from "./storage";
 import { useKeyboardHeight } from "./useKeyboardHeight";
+import { shareText } from "./share";
 import { APP_BANNER_HEIGHT, AppBanner, useAppBanner } from "./AppBanner";
 import { CourtMenu, PauseIcon, ShieldIcon, type CourtMenuProps } from "./court";
 import { ModernBackdrop, ModernMenu, PowerUpGlyph, type ModeTile, type ModernMenuProps } from "./modern";
@@ -189,6 +189,9 @@ import {
 
 type Phase = "title" | "banner" | "playing" | "between" | "paused" | "over" | "bossReward";
 type WordLook = "normal" | "solved" | "timedOut" | "skipped";
+/** Link at the end of shared results: the web version, which plays in any browser. */
+const SHARE_LINK = "https://playtypotyrant.com";
+
 const APP_VERSION = `v${appConfig.expo.version}`;
 
 type Toast = { eyebrow: string; name: string; desc: string };
@@ -442,6 +445,7 @@ export default function Game() {
   const [muted, setMutedState] = useState(false);
   const [musicOn, setMusicOnState] = useState(true);
   const [floats, setFloats] = useState<Float[]>([]);
+  const [shareCopied, setShareCopied] = useState(false); // web: "Copied!" on the share button
   const [isNewBest, setIsNewBest] = useState(false);
   const [confirmQuit, setConfirmQuit] = useState(false); // pause screen: "are you sure?" step
   const [showHelp, setShowHelp] = useState(false); // start screen: the "How to play" pop-up
@@ -1448,8 +1452,15 @@ export default function Game() {
       dailyGrid(G.roundLog),
       dailyStreak.count > 1 ? `🔥 ${dailyStreak.count}-day streak` : "",
       "Same words for everyone today. Can you beat me?",
+      SHARE_LINK,
     ];
-    Share.share({ message: lines.filter(Boolean).join("\n") }).catch(() => {});
+    shareMessage(lines.filter(Boolean).join("\n"));
+  };
+
+  const shareMessage = async (message: string) => {
+    if ((await shareText(message)) !== "copied") return;
+    setShareCopied(true);
+    setTimeout(() => setShareCopied(false), 2000);
   };
 
   /* ---------- Daily reminder ---------- */
@@ -1927,6 +1938,38 @@ export default function Game() {
   const fontSize = currentFontSize();
   const hotOpacity = fuse.interpolate({ inputRange: [0, 0.3, 0.31, 1], outputRange: [1, 1, 0, 0] });
   const accuracy = G.keys ? `${Math.round((G.goodKeys / G.keys) * 100)}%` : "–";
+  const overHeadline = rushMode
+    ? `You beat ${G.bossesDefeated} boss${G.bossesDefeated === 1 ? "" : "es"}`
+    : zenMode
+    ? `${G.wordsTyped} word${G.wordsTyped === 1 ? "" : "s"}, nicely done`
+    : sprinting
+    ? `${G.wordsTyped} word${G.wordsTyped === 1 ? "" : "s"} in ${SPRINT.seconds} seconds`
+    : climbing
+      ? G.towerTop
+        ? "You reached the top!"
+        : `You fell on floor ${G.round}`
+      : `You reached round ${G.round}`;
+  const shareResult = () => {
+    const modeName = rushMode
+      ? "Boss Rush"
+      : suddenMode
+      ? `Sudden Death · ${G.d.label}`
+      : mixMode
+      ? "Marathon Mix"
+      : zenMode
+      ? "Zen"
+      : sprinting
+      ? "Sprint"
+      : climbing
+      ? "Tower Climb"
+      : `Survival · ${G.d.label}`;
+    const stats = [
+      zenMode ? `${zenWpm()} wpm` : sprinting ? `${liveWpm} wpm` : climbing ? "" : `${G.score.toLocaleString()} pts`,
+      G.keys ? `${accuracy} accuracy` : "",
+      !rushMode && G.bossesDefeated > 0 ? `${G.bossesDefeated} boss${G.bossesDefeated === 1 ? "" : "es"} beaten` : "",
+    ].filter(Boolean).join(" · ");
+    shareMessage([`Typo Tyrant · ${modeName}`, overHeadline, stats, "Can you beat me?", SHARE_LINK].filter(Boolean).join("\n"));
+  };
   const prevLimit = G.round > 1 ? timeForRound(G.round - 1, G.d) : G.limit;
   let bannerNote = "";
   if (G.mode === "mix" && G.twist) {
@@ -3021,19 +3064,7 @@ export default function Game() {
                   : "TOWER CLIMB · OUT OF LIVES"
                 : `${G.d.label.toUpperCase()} · ${oneLife ? "GAME OVER" : "OUT OF LIVES"}`}
           </Text>
-          <Text style={s.h2}>
-            {rushMode
-              ? `You beat ${G.bossesDefeated} boss${G.bossesDefeated === 1 ? "" : "es"}`
-              : zenMode
-              ? `${G.wordsTyped} word${G.wordsTyped === 1 ? "" : "s"}, nicely done`
-              : sprinting
-              ? `${G.wordsTyped} word${G.wordsTyped === 1 ? "" : "s"} in ${SPRINT.seconds} seconds`
-              : climbing
-                ? G.towerTop
-                  ? "You reached the top!"
-                  : `You fell on floor ${G.round}`
-                : `You reached round ${G.round}`}
-          </Text>
+          <Text style={s.h2}>{overHeadline}</Text>
           <View style={s.results}>
             {mixMode ? (
               <Result
@@ -3140,7 +3171,7 @@ export default function Game() {
                 <Text style={s.shareGridText}>{dailyGrid(G.roundLog)}</Text>
                 <Text style={s.meta}>🟩 clean round · 🟨 1–2 slips · 🟧 3+ · 🟥 where you fell</Text>
               </View>
-              <Btn c={c} label="Share result" onPress={shareDaily} />
+              <Btn c={c} label={shareCopied ? "Copied!" : "Share result"} onPress={shareDaily} />
               {!reminder.on && !reminder.asked && Platform.OS !== "web" && (
                 <View style={s.achNew}>
                   <Text style={[s.ruleText, { fontFamily: fonts.bodyStrong }]}>
@@ -3177,7 +3208,18 @@ export default function Game() {
                 }
                 onPress={() => startGame()}
               />
-              <Btn c={c} label="Main menu" onPress={toTitle} secondary />
+              {G.wordsTyped > 0 ? (
+                <View style={s.btnGrid}>
+                  <View style={s.btnHalf}>
+                    <Btn c={c} label={shareCopied ? "Copied!" : "Share score"} onPress={shareResult} secondary />
+                  </View>
+                  <View style={s.btnHalf}>
+                    <Btn c={c} label="Main menu" onPress={toTitle} secondary />
+                  </View>
+                </View>
+              ) : (
+                <Btn c={c} label="Main menu" onPress={toTitle} secondary />
+              )}
             </>
           )}
         </Overlay>
